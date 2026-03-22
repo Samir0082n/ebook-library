@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 80vh">
+    <div class="col-md-5 col-lg-4">
+        <div class="card" style="background: var(--bg-primary); border: 1px solid var(--border-color); box-shadow: var(--shadow-md)">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div style="font-size: 3rem; margin-bottom: 1rem">🔐</div>
+                    <h3 style="font-family: var(--font-heading); font-weight: 700; color: var(--text-primary)">Добро пожаловать</h3>
+                    <p style="color: var(--text-muted)">Войдите в свой аккаунт</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label" style="color: var(--text-primary); font-weight: 500">Имя пользователя</label>
+                        <input type="text" class="form-control" id="username" name="username" required
+                               style="background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary)"
+                               placeholder="Введите логин">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label" style="color: var(--text-primary); font-weight: 500">Пароль</label>
+                        <input type="password" class="form-control" id="password" name="password" required
+                               style="background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary)"
+                               placeholder="Введите пароль">
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input class="form-check-input" type="checkbox" name="remember" id="remember"
+                               style="border-color: var(--border-color)">
+                        <label class="form-check-label" for="remember" style="color: var(--text-muted)">Запомнить меня</label>
+                    </div>
+
+                    <!-- ИСПРАВЛЕНО: Теперь кнопка синяя с белым текстом -->
+                    <button type="submit" class="btn btn-primary w-100 btn-lg mb-3"
+                            style="background-color: var(--accent-primary); border-color: var(--accent-primary); color: white; font-weight: 600">
+                        Войти
+                    </button>
+
+                    <div class="text-center">
+                        <p style="color: var(--text-muted); margin-bottom: 0">Нет аккаунта?
+                            <a href="{{ url_for('register') }}" style="color: var(--accent-primary); text-decoration: none; font-weight: 600">Создать</a>
+                        </p>
+                    </div>
+                </form>
+
+                <!-- БЛОК С АДМИНСКИМИ ДАННЫМИ УДАЛЕН -->
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Загрузка{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.1))">
+            <div class="card-body p-5">
+                <h2 class="mb-4 text-center" style="font-family: 'Space Grotesk'">
+                    <span style="color: var(--success)">↑</span> Загрузка книги
+                </h2>
+
+                <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data" id="uploadForm">
+                    <div id="upload-zone" class="upload-zone mb-4">
+                        <div class="text-center">
+                            <div style="font-size: 4rem; margin-bottom: 1rem">📚</div>
+                            <h4 style="color: var(--text-bright)">Перетащите файл сюда</h4>
+                            <p style="color: var(--text-muted)">или нажмите для выбора<br>
+                            <small>PDF, EPUB, TXT, DOC, DOCX, FB2, MOBI</small></p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Название книги *</label>
+                            <input type="text" class="form-control" name="title" required placeholder="Введите название"
+                                   style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Автор *</label>
+                            <input type="text" class="form-control" name="author_name" required placeholder="Имя автора"
+                                   style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Категория</label>
+                            <select class="form-select" name="category"
+                                    style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)">
+                                <option value="">Выберите категорию</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Теги (через запятую)</label>
+                            <input type="text" class="form-control" name="tags" placeholder="python, программирование, tutorial"
+                                   style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Описание</label>
+                            <textarea class="form-control" name="description" rows="4" placeholder="Краткое описание содержания..."
+                                      style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" style="color: var(--text); font-weight: 500">Обложка (опционально)</label>
+                            <input type="file" class="form-control" name="cover" accept="image/*"
+                                   style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text-bright)">
+                            <div class="form-text" style="color: var(--text-muted)">Рекомендуемый размер: 300x450 пикселей</div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success btn-lg" style="background: linear-gradient(135deg, var(--success), #06b6d4); border: none; color: white">
+                            <span class="me-2">🚀</span> Отправить на модерацию
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary" style="color: var(--text); border-color: var(--border)">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    const fileInput = this.querySelector('input[name="book_file"]');
+    if (!fileInput || !fileInput.files.length) {
+        e.preventDefault();
+        alert('Пожалуйста, выберите файл книги');
+        return false;
+    }
+});
+</script>
+{% endblock %}

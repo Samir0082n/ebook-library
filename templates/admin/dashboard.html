@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<h1 class="mb-4" style="font-family: 'Space Grotesk'">
+    <span style="color: var(--warning)">⚡</span> Панель управления
+</h1>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="text-muted mb-2">Всего книг</div>
+            <div class="stat-value">{{ stats.total_books }}</div>
+            <div class="mt-2 text-success small">+{{ stats.today_uploads }} сегодня</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-top-color: var(--warning)">
+            <div class="text-muted mb-2">На модерации</div>
+            <div class="stat-value" style="background: linear-gradient(135deg, #fff, var(--warning)); -webkit-background-clip: text">{{ stats.pending }}</div>
+            {% if stats.pending > 0 %}
+            <a href="{{ url_for('admin_moderation') }}" class="btn btn-sm btn-warning mt-2 w-100">Проверить</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-top-color: var(--success)">
+            <div class="text-muted mb-2">Опубликовано</div>
+            <div class="stat-value" style="background: linear-gradient(135deg, #fff, var(--success)); -webkit-background-clip: text">{{ stats.approved }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="border-top-color: var(--secondary)">
+            <div class="text-muted mb-2">Пользователей</div>
+            <div class="stat-value" style="background: linear-gradient(135deg, #fff, var(--secondary)); -webkit-background-clip: text">{{ stats.total_users }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: transparent">
+                <h5 class="mb-0">Последние загрузки</h5>
+                <a href="{{ url_for('admin_moderation') }}" class="btn btn-sm btn-primary">Все книги</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0" style="--bs-table-bg: transparent; --bs-table-color: var(--text)">
+                        <thead>
+                            <tr>
+                                <th>Книга</th>
+                                <th>Пользователь</th>
+                                <th>Статус</th>
+                                <th>Дата</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for book in recent %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if book.cover_filename %}
+                                        <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                                             style="width: 40px; height: 60px; object-fit: cover; border-radius: 4px; margin-right: 10px">
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">{{ book.title }}</div>
+                                            <small class="text-muted">{{ book.author_name }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ book.author.username }}</td>
+                                <td>
+                                    {% if book.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Ожидает</span>
+                                    {% elif book.status == 'approved' %}
+                                    <span class="badge bg-success">Одобрено</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Отклонено</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ book.uploaded_at.strftime('%d.%m %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header" style="background: transparent">
+                <h5 class="mb-0">Топ скачиваний</h5>
+            </div>
+            <div class="list-group list-group-flush" style="background: transparent">
+                {% for book in top %}
+                <div class="list-group-item d-flex justify-content-between align-items-center"
+                     style="background: transparent; border-color: var(--border)">
+                    <div class="text-truncate me-2">
+                        <div class="fw-bold text-truncate">{{ book.title }}</div>
+                        <small class="text-muted">{{ book.downloads_count }} скачиваний</small>
+                    </div>
+                    <a href="{{ url_for('book_detail', id=book.id) }}" class="btn btn-sm btn-outline-primary">→</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

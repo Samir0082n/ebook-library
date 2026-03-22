@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Модерация книг{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 style="font-family: var(--font-heading)">Модерация книг</h1>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">← Назад к панели</a>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('admin_moderation', status='pending') }}"
+               class="btn {{ 'btn-primary' if current_filter == 'pending' else 'btn-outline-secondary' }}">
+                ⏳ На проверке {% if current_filter == 'pending' %}✓{% endif %}
+            </a>
+            <a href="{{ url_for('admin_moderation', status='approved') }}"
+               class="btn {{ 'btn-success' if current_filter == 'approved' else 'btn-outline-secondary' }}">
+                ✓ Одобренные {% if current_filter == 'approved' %}✓{% endif %}
+            </a>
+            <a href="{{ url_for('admin_moderation', status='rejected') }}"
+               class="btn {{ 'btn-danger' if current_filter == 'rejected' else 'btn-outline-secondary' }}">
+                ✕ Отклоненные {% if current_filter == 'rejected' %}✓{% endif %}
+            </a>
+            <a href="{{ url_for('admin_moderation', status='all') }}"
+               class="btn {{ 'btn-secondary' if current_filter == 'all' else 'btn-outline-secondary' }}">
+                Все {% if current_filter == 'all' %}✓{% endif %}
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Список книг -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px">ID</th>
+                    <th style="width: 80px">Обложка</th>
+                    <th>Название / Автор</th>
+                    <th>Категория</th>
+                    <th>Загрузил</th>
+                    <th>Размер</th>
+                    <th>Дата</th>
+                    <th>Статус</th>
+                    <th style="width: 250px">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books.items %}
+                <tr>
+                    <td class="align-middle">#{{ book.id }}</td>
+                    <td class="align-middle">
+                        {% if book.cover_filename %}
+                            <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                                 style="width: 50px; height: 70px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-color)">
+                        {% else %}
+                            <div style="width: 50px; height: 70px; background: var(--bg-tertiary); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem">
+                                📖
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        <div style="font-weight: 600; color: var(--text-primary)">{{ book.title }}</div>
+                        <div style="font-size: 0.875rem; color: var(--text-muted)">{{ book.author_name }}</div>
+                        {% if book.short_desc %}
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; max-width: 300px" class="text-truncate">
+                                {{ book.short_desc }}
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        {% if book.category %}
+                            <span class="badge" style="background: {{ book.category.color }}20; color: {{ book.category.color }}; border: 1px solid {{ book.category.color }}40">
+                                {{ book.category.name }}
+                            </span>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        <div style="font-weight: 500">{{ book.author.username }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted)">{{ book.author.email }}</div>
+                    </td>
+                    <td class="align-middle">{{ book.get_file_size_mb() }} MB</td>
+                    <td class="align-middle" style="font-size: 0.9rem">
+                        {{ book.uploaded_at.strftime('%d.%m.%Y') }}<br>
+                        <small style="color: var(--text-muted)">{{ book.uploaded_at.strftime('%H:%M') }}</small>
+                    </td>
+                    <td class="align-middle">
+                        {% if book.status == 'pending' %}
+                            <span class="badge badge-pending">На модерации</span>
+                        {% elif book.status == 'approved' %}
+                            <span class="badge badge-approved">Одобрено</span>
+                        {% else %}
+                            <span class="badge badge-rejected">Отклонено</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle">
+                        <div class="btn-group btn-group-sm">
+                            <!-- Кнопка предпросмотра (главная фича) -->
+                            <a href="{{ url_for('preview_book', id=book.id) }}" target="_blank" class="btn btn-info" title="Предпросмотр">
+                                👁️ Читать
+                            </a>
+
+                            {% if book.status == 'pending' %}
+                            <form action="{{ url_for('admin_moderate_book', id=book.id, action='approve') }}" method="POST" style="display: inline;">
+                                <button type="submit" class="btn btn-success" title="Одобрить" onclick="return confirm('Одобрить эту книгу?')">
+                                    ✓
+                                </button>
+                            </form>
+
+                            <button type="button" class="btn btn-danger" title="Отклонить" data-bs-toggle="modal" data-bs-target="#rejectModal{{ book.id }}">
+                                ✕
+                            </button>
+                            {% endif %}
+
+                            <button type="button" class="btn btn-outline-danger" title="Удалить" onclick="if(confirm('Удалить книгу навсегда?')) location.href='{{ url_for('admin_moderate_book', id=book.id, action='delete') }}'">
+                                🗑
+                            </button>
+                        </div>
+
+                        {% if book.status == 'rejected' and book.admin_comment %}
+                        <div style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--danger); max-width: 200px">
+                            <strong>Причина:</strong> {{ book.admin_comment }}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- Модальное окно для отклонения -->
+                {% if book.status == 'pending' %}
+                <div class="modal fade" id="rejectModal{{ book.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content" style="background: var(--bg-primary); border: 1px solid var(--border-color)">
+                            <div class="modal-header" style="border-bottom: 1px solid var(--border-color)">
+                                <h5 class="modal-title" style="color: var(--text-primary)">Отклонить книгу</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form action="{{ url_for('admin_moderate_book', id=book.id, action='reject') }}" method="POST">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label" style="color: var(--text-primary)">Причина отклонения (обязательно):</label>
+                                        <textarea name="comment" class="form-control" rows="3" required placeholder="Укажите причину отклонения..."></textarea>
+                                        <div class="form-text">Этот комментарий будет виден автору книги</div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer" style="border-top: 1px solid var(--border-color)">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                                    <button type="submit" class="btn btn-danger">Отклонить книгу</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">
+                        <div style="font-size: 3rem; margin-bottom: 1rem">📭</div>
+                        <h5>Нет книг для модерации</h5>
+                        <p>Все книги проверены!</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if books.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% for page_num in books.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == books.page else '' }}">
+                    <a class="page-link" href="{{ url_for('admin_moderation', status=current_filter, page=page_num) }}">
+                        {{ page_num }}
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

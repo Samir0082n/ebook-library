@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="hero-title float-animation">
+            Библиотека <br>
+            <span style="background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Будущего
+            </span>
+        </h1>
+        <p class="hero-subtitle mx-auto">
+            Загружайте, читайте, делитесь. Модерация в реальном времени,
+            рейтинговая система и персональные рекомендации.
+        </p>
+
+        <!-- Поиск -->
+        <div class="search-box mb-4">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <form action="{{ url_for('index') }}" method="get">
+                <input type="text" name="q" placeholder="Поиск по названию или автору..." value="{{ search_query }}">
+            </form>
+        </div>
+
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-3 glow">
+            Начать путешествие
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Категории -->
+<div class="text-center mb-5">
+    <a href="{{ url_for('index') }}" class="category-chip {{ 'active' if not current_category else '' }}">
+        Все
+    </a>
+    {% for cat in categories %}
+    <a href="{{ url_for('index', category=cat.id) }}"
+       class="category-chip {{ 'active' if current_category == cat.id else '' }}"
+       style="--cat-color: {{ cat.color }}">
+        {{ cat.icon }} {{ cat.name }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Сортировка -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="m-0">
+        {% if search_query %}
+            Результаты поиска: "{{ search_query }}"
+        {% else %}
+            {{ 'Популярное' if sort == 'popular' else 'Новые поступления' }}
+        {% endif %}
+    </h4>
+    <select class="form-select w-auto" style="background: var(--surface); border-color: var(--border); color: var(--text)"
+            onchange="window.location.href='?sort=' + this.value + '{{ '&category=' + current_category if current_category else '' }}'">
+        <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Сначала новые</option>
+        <option value="popular" {{ 'selected' if sort == 'popular' else '' }}>По популярности</option>
+        <option value="rated" {{ 'selected' if sort == 'rated' else '' }}>По рейтингу</option>
+    </select>
+</div>
+
+<!-- Сетка книг -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+    {% for book in books.items %}
+    <div class="col">
+        <div class="card book-card h-100 parallax-card">
+            <div class="position-relative overflow-hidden">
+                {% if book.cover_filename %}
+                    <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                         class="card-img-top" alt="{{ book.title }}">
+                {% else %}
+                    <div class="card-img-top d-flex align-items-center justify-content-center"
+                         style="height: 300px; background: linear-gradient(135deg, var(--surface), var(--background))">
+                        <span style="font-size: 4rem">📖</span>
+                    </div>
+                {% endif %}
+
+                {% if book.featured %}
+                <span class="position-absolute top-0 end-0 m-2 badge" style="background: linear-gradient(135deg, #fbbf24, #f59e0b)">
+                    ⭐ VIP
+                </span>
+                {% endif %}
+
+                {% if current_user.is_authenticated %}
+                <button onclick="toggleFavorite({{ book.id }}, this)"
+                        class="btn btn-sm position-absolute bottom-0 end-0 m-2 {{ 'active' if book.is_favorite(current_user) else '' }}"
+                        style="background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); border: none; font-size: 1.2rem">
+                    {{ '❤️' if book.is_favorite(current_user) else '🤍' }}
+                </button>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                <div class="mb-2">
+                    {% if book.category %}
+                    <span class="badge" style="background: {{ book.category.color }}20; color: {{ book.category.color }}; border: 1px solid {{ book.category.color }}40">
+                        {{ book.category.icon }} {{ book.category.name }}
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h5 class="card-title text-truncate" title="{{ book.title }}">{{ book.title }}</h5>
+                <p class="card-text text-muted mb-1">{{ book.author_name }}</p>
+
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="rating-stars" style="font-size: 0.9rem; pointer-events: none">
+                        {% set rating = book.get_rating()|int %}
+                        {% for i in range(5) %}
+                            <span style="color: {{ '#fbbf24' if i < rating else 'var(--text-muted)' }}">★</span>
+                        {% endfor %}
+                        <small class="ms-1 text-muted">({{ book.get_rating_count() }})</small>
+                    </div>
+                    <small class="text-muted">{{ book.get_file_size_mb() }} MB</small>
+                </div>
+            </div>
+
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('book_detail', id=book.id) }}" class="btn btn-primary w-100">
+                    Подробнее →
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+        <div style="font-size: 4rem; margin-bottom: 1rem">🔍</div>
+        <h3>Ничего не найдено</h3>
+        <p class="text-muted">Попробуйте изменить параметры поиска</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Пагинация -->
+{% if books.pages > 1 %}
+<nav class="mt-5">
+    <ul class="pagination justify-content-center">
+        {% for page_num in books.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == books.page else '' }}">
+                    <a class="page-link" href="{{ url_for('index', page=page_num, category=current_category, q=search_query, sort=sort) }}"
+                       style="background: {{ 'var(--primary)' if page_num == books.page else 'var(--surface)' }};
+                              border-color: var(--border); color: white;">
+                        {{ page_num }}
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link" style="background: var(--surface); border-color: var(--border)">…</span></li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

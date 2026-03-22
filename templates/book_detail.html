@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Левая колонка -->
+    <div class="col-lg-4">
+        <div class="card sticky-top" style="top: 100px; z-index: 100">
+            {% if book.cover_filename %}
+                <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                     class="card-img-top" alt="{{ book.title }}" style="border-radius: 20px 20px 0 0">
+            {% else %}
+                <div class="card-img-top d-flex align-items-center justify-content-center"
+                     style="height: 400px; background: linear-gradient(135deg, var(--primary), var(--secondary))">
+                    <span style="font-size: 6rem">📖</span>
+                </div>
+            {% endif %}
+
+            <div class="card-body">
+                {% if book.status == 'approved' %}
+                    <a href="{{ url_for('download_book', id=book.id) }}" class="btn btn-success w-100 btn-lg mb-3">
+                        <span class="me-2">⬇️</span>
+                        Скачать ({{ book.get_file_size_mb() }} MB)
+                    </a>
+                    <div class="d-flex justify-content-between text-muted small">
+                        <span>⬇️ {{ book.downloads_count }} скачиваний</span>
+                        <span>👁️ {{ book.views_count }} просмотров</span>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        ⏳ Книга проходит модерацию
+                    </div>
+                {% endif %}
+
+                {% if current_user.is_authenticated %}
+                <hr style="border-color: var(--border)">
+                <div class="text-center">
+                    <p class="mb-2">Добавить в избранное</p>
+                    <button onclick="toggleFavorite({{ book.id }}, this)"
+                            class="btn btn-lg {{ 'btn-danger' if book.is_favorite(current_user) else 'btn-outline-danger' }}">
+                        {{ '❤️ В избранном' if book.is_favorite(current_user) else '🤍 Добавить' }}
+                    </button>
+                    <div class="mt-2 text-muted small">
+                        У <span id="fav-count">{{ book.favorited_by.count() }}</span> пользователей
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка -->
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb" style="--bs-breadcrumb-divider: '>';">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}" style="color: var(--primary)">Главная</a></li>
+                {% if book.category %}
+                <li class="breadcrumb-item"><a href="{{ url_for('index', category=book.category.id) }}" style="color: var(--primary)">{{ book.category.name }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active" style="color: var(--text)">{{ book.title }}</li>
+            </ol>
+        </nav>
+
+        <h1 class="mb-3" style="font-family: 'Space Grotesk'; font-size: 2.5rem">{{ book.title }}</h1>
+
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="rating-stars" data-book-id="{{ book.id }}" data-current="{{ user_rating.value if user_rating else 0 }}">
+                <!-- Заполняется JS -->
+            </div>
+            <span class="h4 mb-0" id="avg-rating" style="color: var(--warning)">{{ book.get_rating() }}</span>
+            <span class="text-muted">({{ book.get_rating_count() }} оценок)</span>
+        </div>
+
+        <div class="mb-4">
+            <h5 class="text-muted mb-2">Автор: <span style="color: var(--text)">{{ book.author_name }}</span></h5>
+            <h6 class="text-muted">Загрузил: {{ book.author.username }} | {{ book.uploaded_at.strftime('%d.%m.%Y') }}</h6>
+        </div>
+
+        {% if book.tags %}
+        <div class="mb-4">
+            {% for tag in book.tags %}
+            <span class="badge me-1" style="background: var(--glass); border: 1px solid var(--border)">#{{ tag.name }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card mb-4">
+            <div class="card-header" style="background: transparent; border-bottom: 1px solid var(--border)">
+                <h5 class="mb-0">Описание</h5>
+            </div>
+            <div class="card-body">
+                <p style="line-height: 1.8; font-size: 1.1rem">{{ book.description or 'Описание отсутствует' }}</p>
+            </div>
+        </div>
+
+        <!-- Похожие книги -->
+        {% if related %}
+        <h4 class="mb-3">Похожие книги</h4>
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            {% for rel in related %}
+            <div class="col">
+                <a href="{{ url_for('book_detail', id=rel.id) }}" class="text-decoration-none">
+                    <div class="card h-100" style="background: var(--glass)">
+                        {% if rel.cover_filename %}
+                            <img src="{{ url_for('static', filename='uploads/covers/' + rel.cover_filename) }}"
+                                 class="card-img-top" style="height: 150px; object-fit: cover">
+                        {% endif %}
+                        <div class="card-body p-2">
+                            <h6 class="card-title text-truncate mb-0" style="color: var(--text)">{{ rel.title }}</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

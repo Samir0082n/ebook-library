@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center" style="min-height: 80vh; padding-top: 2rem">
+    <div class="col-md-6 col-lg-5">
+        <div class="card" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.05)); border: 1px solid var(--border)">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div style="font-size: 3rem; margin-bottom: 1rem">🚀</div>
+                    <h3 style="font-family: 'Space Grotesk'; font-weight: 700; color: var(--text)">Создать аккаунт</h3>
+                    <p style="color: var(--text-muted)">Присоединяйтесь к сообществу читателей</p>
+                </div>
+
+                <form method="POST" action="{{ url_for('register') }}" id="registerForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label" style="color: var(--text); font-weight: 500">Имя пользователя *</label>
+                        <input type="text" class="form-control" id="username" name="username" required minlength="3"
+                               style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text)"
+                               placeholder="Придумайте логин">
+                        <div class="form-text" style="color: var(--text-muted)">Минимум 3 символа</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label" style="color: var(--text); font-weight: 500">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" required
+                               style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text)"
+                               placeholder="your@email.com">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label" style="color: var(--text); font-weight: 500">Пароль *</label>
+                        <input type="password" class="form-control" id="password" name="password" required minlength="6"
+                               style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text)"
+                               placeholder="Минимум 6 символов">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password2" class="form-label" style="color: var(--text); font-weight: 500">Подтвердите пароль *</label>
+                        <input type="password" class="form-control" id="password2" name="password2" required
+                               style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: var(--text)"
+                               placeholder="Повторите пароль">
+                        <div class="invalid-feedback" id="passwordMatchError" style="color: #ef4444; display: none;">
+                            Пароли не совпадают!
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 btn-lg mb-3"
+                            style="background: linear-gradient(135deg, var(--success), #06b6d4); border: none; color: white">
+                        Создать аккаунт
+                    </button>
+
+                    <div class="text-center">
+                        <p style="color: var(--text-muted); margin-bottom: 0">Уже есть аккаунт?
+                            <a href="{{ url_for('login') }}" style="color: var(--success); text-decoration: none; font-weight: 600">Войти</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    const password = document.getElementById('password').value;
+    const password2 = document.getElementById('password2').value;
+    const errorDiv = document.getElementById('passwordMatchError');
+
+    if (password !== password2) {
+        e.preventDefault();
+        document.getElementById('password2').classList.add('is-invalid');
+        errorDiv.style.display = 'block';
+        return false;
+    } else {
+        document.getElementById('password2').classList.remove('is-invalid');
+        errorDiv.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Мои книги{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-5">
+    <div>
+        <h1 style="font-family: 'Space Grotesk'; font-weight: 700">Моя библиотека</h1>
+        <p class="text-muted mb-0">Управляйте своими загрузками и избранным</p>
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg" style="background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none">
+        <span class="me-2">+</span> Загрузить книгу
+    </a>
+</div>
+
+<!-- Статистика -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card text-center p-4" style="background: var(--glass); border: 1px solid var(--border)">
+            <h2 style="font-size: 2.5rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent">
+                {{ current_user.get_stats().uploaded }}
+            </h2>
+            <p class="text-muted mb-0">Загружено книг</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center p-4" style="background: var(--glass); border: 1px solid var(--border)">
+            <h2 style="font-size: 2.5rem; color: var(--success)">{{ current_user.get_stats().approved }}</h2>
+            <p class="text-muted mb-0">Опубликовано</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center p-4" style="background: var(--glass); border: 1px solid var(--border)">
+            <h2 style="font-size: 2.5rem; color: var(--danger)">{{ current_user.get_stats().favorites }}</h2>
+            <p class="text-muted mb-0">В избранном</p>
+        </div>
+    </div>
+</div>
+
+<!-- Табы -->
+<ul class="nav nav-pills mb-4" id="myTab" role="tablist" style="background: var(--surface); padding: 0.5rem; border-radius: 1rem; display: inline-flex">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="uploads-tab" data-bs-toggle="tab" data-bs-target="#uploads" type="button" style="border-radius: 0.75rem; color: var(--text)">
+            📚 Мои загрузки
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="favorites-tab" data-bs-toggle="tab" data-bs-target="#favorites" type="button" style="border-radius: 0.75rem; color: var(--text)">
+            ❤️ Избранное
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="myTabContent">
+    <!-- Мои загрузки -->
+    <div class="tab-pane fade show active" id="uploads">
+        {% if books %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for book in books %}
+            <div class="col">
+                <div class="card h-100 {% if book.status == 'pending' %}border-warning{% elif book.status == 'rejected' %}border-danger{% else %}border-success{% endif %}"
+                     style="border-width: 2px; background: var(--surface)">
+                    <div class="position-relative">
+                        {% if book.cover_filename %}
+                            <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                                 class="card-img-top" alt="{{ book.title }}" style="height: 220px; object-fit: cover">
+                        {% else %}
+                            <div class="card-img-top d-flex align-items-center justify-content-center"
+                                 style="height: 220px; background: linear-gradient(135deg, var(--surface), var(--background))">
+                                <span style="font-size: 3rem">📖</span>
+                            </div>
+                        {% endif %}
+
+                        <span class="position-absolute top-0 end-0 m-2 badge bg-{% if book.status == 'approved' %}success{% elif book.status == 'pending' %}warning text-dark{% else %}danger{% endif %}">
+                            {% if book.status == 'approved' %}Опубликовано{% elif book.status == 'pending' %}На модерации{% else %}Отклонено{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ book.title }}</h5>
+                        <p class="text-muted small mb-2">{{ book.author_name }}</p>
+
+                        {% if book.status == 'rejected' and book.admin_comment %}
+                        <div class="alert alert-danger py-2 small">
+                            <strong>Причина:</strong> {{ book.admin_comment }}
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <small class="text-muted">{{ book.uploaded_at.strftime('%d.%m.%Y') }}</small>
+                            {% if book.status == 'approved' %}
+                            <span class="badge bg-primary">{{ book.downloads_count }} ⬇️</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-transparent border-0">
+                        <div class="btn-group w-100">
+                            <a href="{{ url_for('book_detail', id=book.id) }}" class="btn btn-outline-primary btn-sm">Просмотр</a>
+                            {% if book.status == 'approved' %}
+                            <a href="{{ url_for('download_book', id=book.id) }}" class="btn btn-outline-success btn-sm">Скачать</a>
+                            {% endif %}
+                            <button onclick="if(confirm('Удалить книгу?')) location.href='{{ url_for('admin_moderate_book', id=book.id, action='delete') }}'"
+                                    class="btn btn-outline-danger btn-sm">Удалить</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div style="font-size: 4rem; margin-bottom: 1rem">📭</div>
+            <h4>Пока нет загруженных книг</h4>
+            <p class="text-muted">Загрузите первую книгу, чтобы поделиться ею с миром</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary mt-2">Загрузить книгу</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Избранное -->
+    <div class="tab-pane fade" id="favorites">
+        {% if favorites %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+            {% for book in favorites %}
+            <div class="col">
+                <div class="card book-card h-100">
+                    {% if book.cover_filename %}
+                        <img src="{{ url_for('static', filename='uploads/covers/' + book.cover_filename) }}"
+                             class="card-img-top" style="height: 200px; object-fit: cover">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title text-truncate">{{ book.title }}</h6>
+                        <p class="text-muted small">{{ book.author_name }}</p>
+                        <button onclick="toggleFavorite({{ book.id }}, this); this.closest('.col').remove()"
+                                class="btn btn-sm btn-danger w-100">Удалить из избранного</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div style="font-size: 4rem; margin-bottom: 1rem">🤍</div>
+            <h4>Избранное пусто</h4>
+            <p class="text-muted">Добавляйте книги в избранное, чтобы быстро находить их</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">Найти книги</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
